@@ -6,7 +6,7 @@ Pod::Spec.new do |s|
   # segment counts up (.01, .02, ..., .100) across releases built from the
   # same underlying WebRTC version (the first 3 segments); bump the first 3
   # segments and reset to .01 when the underlying WebRTC version changes.
-  s.version          = '144.7559.11.01'
+  s.version          = '144.7559.11.02'
   s.summary          = 'Custom WebRTC build (vizoss/webrtc fork, stereo audio support) for iOS.'
   s.homepage         = 'https://github.com/vizoss/webrtc-build'
   s.license          = { :type => 'MIT' }

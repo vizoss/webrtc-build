@@ -1,6 +1,6 @@
 # webrtc-build
 
-Build scripts and CI for [webrtc-sdk/webrtc](https://github.com/webrtc-sdk/webrtc) binaries.
+Build scripts from webrtc-sdk/webrtc-build, adapted to package [vizoss/webrtc](https://github.com/vizoss/webrtc) for Android and Apple.
 
 ## Outputs
 
@@ -48,20 +48,17 @@ Test resources (`src/resources`, large raw audio/video downloaded from Google St
 
 Patches applied per target live in [scripts/patches](scripts/patches).
 
-## Releasing
+## Mobile builds and releases
 
-Releases are driven by pull requests:
+Push to `150.7871.09_vizoss` to build the source SHA in `VERSION`. The build
+uploads `packages-android` (four ABIs) and `packages-apple` (XCFramework),
+each with a SHA-256 checksum. Local build targets are listed above.
 
-1. Run the **release-pr** workflow with the new version (e.g. `150.7871.08`). It opens `release/<version>` with [VERSION](VERSION) pointing at the newest commit of the webrtc default branch (or a given commit), and the PR body lists the webrtc commits since the previous release. The PR's `build` checks produce every package.
-2. **release-pr-refresh** keeps the PR current: on each webrtc push (`repository_dispatch: webrtc-updated`) and hourly it bumps `WEBRTC_COMMIT` to the newest commit and rewrites the commit list. Add the `pin` label to freeze the commit.
-3. Merge the PR. **release** reuses the packages of the PR's last complete release build (or builds them again from the merge commit), checks that every package is there, creates the `m<version>` release with the commit list, the build inputs (this repository, libwebrtc wrapper), every package with its `.shasum` file, publishes LiveKitWebRTC, and notifies downstream repositories (`repository_dispatch: webrtc-release`).
+After the build succeeds, tag the same build-repository commit with its
+`WEBRTC_BUILD_VERSION` and push the tag. Publishing downloads the successful
+build's artifacts, verifies both checksums, and publishes to:
 
-Configuration:
+- Android Maven branch `maven-repo`, coordinate `io.github.vizoss:webrtc-android:<version>`.
+- GitHub Releases in `vizoss/webrtc-build`, asset `WebRTC.xcframework.zip`, consumed by `WebRTC-SDK.podspec`.
 
-| Name | Kind | Purpose |
-|---|---|---|
-| `RELEASE_APP_CLIENT_ID` | variable | Client ID of the release GitHub App. Its tokens push and open the release PRs, so the PRs trigger `build` (without the App: `GITHUB_TOKEN`, which does not), and send `repository_dispatch` to the downstream repositories (skipped without the App). |
-| `RELEASE_APP_PRIVATE_KEY` | secret | Private key (`.pem`) of the release GitHub App. |
-| `XCFRAMEWORK_PAT` | secret | Publishes LiveKitWebRTC to livekit/webrtc-xcframework. |
-| `WEBRTC_REPO` | variable | webrtc repository (`owner/name`), default `webrtc-sdk/webrtc`. |
-| `DOWNSTREAM_REPOS` | variable | Space-separated repositories to notify, default `webrtc-sdk/Specs webrtc-sdk/android`. They must share one owner, with the App installed on them. |
+Keep the Podspec version in sync with `WEBRTC_BUILD_VERSION`.

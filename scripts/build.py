@@ -57,7 +57,7 @@ ROOT_DIR = os.path.dirname(SCRIPT_DIR)
 PATCH_DIR = os.path.join(SCRIPT_DIR, 'patches')
 
 # Overridable to build from a fork (e.g. in a test repository).
-WEBRTC_REPO = os.environ.get('WEBRTC_REPO_URL') or 'https://github.com/webrtc-sdk/webrtc.git'
+WEBRTC_REPO = os.environ.get('WEBRTC_REPO_URL') or 'https://github.com/vizoss/webrtc.git'
 DEPOT_TOOLS_REPO = 'https://chromium.googlesource.com/chromium/tools/depot_tools.git'
 
 HOST = platform.system()  # 'Darwin' | 'Linux' | 'Windows'

@@ -1,5 +1,6 @@
 # syntax = docker/dockerfile:experimental
-FROM ubuntu:24.04 AS builder
+# Ubuntu Noble with CA certificates available before the first apt download.
+FROM buildpack-deps:noble-curl AS builder
 
 ARG PACKAGE_NAME=android
 ARG COMMIT_HASH=""
@@ -12,7 +13,9 @@ COPY .gclient /root/
 COPY patches/ /root/patches/
 COPY scripts/ /root/scripts/
 COPY $PACKAGE_NAME/ /root/$PACKAGE_NAME/
-RUN /root/scripts/apt_install_x86_64.sh \
+RUN sed -i -E 's#http://(archive|security)\.ubuntu\.com/ubuntu#https://azure.archive.ubuntu.com/ubuntu#g' /etc/apt/sources.list.d/ubuntu.sources \
+  && printf '%s\n' 'Acquire::Retries "3";' 'Acquire::https::Timeout "30";' > /etc/apt/apt.conf.d/80-build-retries \
+  && /root/scripts/apt_install_x86_64.sh \
   && sudo apt-get install -y openjdk-11-jdk \
   && sudo apt-get install -y build-essential
 ENV LC_ALL=C.UTF-8

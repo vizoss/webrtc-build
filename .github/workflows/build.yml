@@ -8,6 +8,7 @@ permissions:
   contents: read
 
 env:
+  WEBRTC_AUDIO_DIAGNOSTICS: '1'
   WEBRTC_REPO_URL: https://github.com/vizoss/webrtc.git
 
 jobs:
@@ -125,6 +126,20 @@ jobs:
         merge-multiple: true
     - name: Assemble
       run: python3 scripts/build.py assemble-apple ${{ matrix.target }} --slices-dir slices
+    - name: Verify receiver API in packaged Apple headers
+      run: |
+        set -euo pipefail
+        python3 - <<'PYTHON'
+        import plistlib, zipfile
+        with zipfile.ZipFile('_package/WebRTC.xcframework.zip') as archive:
+            root = 'WebRTC.xcframework/'
+            libs = plistlib.loads(archive.read(root + 'Info.plist'))['AvailableLibraries']
+            for lib in libs:
+                prefix = root + lib['LibraryIdentifier'] + '/' + lib['LibraryPath'] + '/'
+                headers = [p for p in archive.namelist() if p.startswith(prefix)
+                           and p.endswith('/Headers/RTCRtpReceiver.h')]
+                assert any(b'setStartupPrebuffer:' in archive.read(p) for p in headers), prefix
+        PYTHON
     - uses: actions/upload-artifact@v4
       with:
         if-no-files-found: error
@@ -187,11 +202,13 @@ jobs:
         aar=_package/libwebrtc.aar
         unzip -p "$aar" classes.jar > "$RUNNER_TEMP/webrtc.jar"
         javap -classpath "$RUNNER_TEMP/webrtc.jar" org.webrtc.PcmAudioFrameProcessor | grep -F 'onPcmFrame('
+        javap -classpath "$RUNNER_TEMP/webrtc.jar" org.webrtc.RtpReceiver | grep -F 'boolean setStartupPrebuffer(int, int)'
         javap -classpath "$RUNNER_TEMP/webrtc.jar" -constants org.webrtc.WebrtcBuildVersion | grep -F '${{ needs.resolve.outputs.webrtc }}'
         for abi in $(python3 scripts/build.py android-archs | jq -r '.[]'); do
           unzip -p "$aar" "jni/$abi/libjingle_peerconnection_so.so" > "$RUNNER_TEMP/webrtc.so"
           readelf --wide --dyn-syms "$RUNNER_TEMP/webrtc.so" > "$RUNNER_TEMP/symbols"
           grep -F 'Java_org_webrtc_PcmAudioFrameProcessor_nativeCreate' "$RUNNER_TEMP/symbols"
+          grep -F 'Java_org_webrtc_RtpReceiver_nativeSetStartupPrebuffer' "$RUNNER_TEMP/symbols"
           grep -F 'Java_org_webrtc_RtpReceiver_nativeSetJitterBufferMinimumDelay' "$RUNNER_TEMP/symbols"
         done
     - uses: actions/upload-artifact@v4

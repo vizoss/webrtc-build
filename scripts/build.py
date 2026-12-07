@@ -159,13 +159,16 @@ for _cpu in ('x64', 'arm64'):
         patches=[], os='win', cpu=_cpu)
 
 # Shared by the android and unit test builds.
+MOBILE_PROTOBUF_ARG = ('rtc_enable_protobuf=true' if os.environ.get('WEBRTC_AUDIO_DIAGNOSTICS') == '1'
+                       else 'rtc_enable_protobuf=false')
+
 COMMON_GN_ARGS = [
     'rtc_use_h264=false',
     'is_component_build=false',
     'rtc_build_examples=false',
     'use_rtti=true',
     'rtc_build_tools=false',
-    'rtc_enable_protobuf=false',
+    MOBILE_PROTOBUF_ARG,
 ]
 
 ANDROID_ARCHS = ['armeabi-v7a', 'arm64-v8a', 'x86_64', 'x86']
@@ -671,7 +674,7 @@ def apple_common_gn_args(debug: bool) -> List[str]:
         'is_component_build=false',
         f'is_debug={d}',
         'rtc_build_examples=false',
-        'rtc_enable_protobuf=false',
+        MOBILE_PROTOBUF_ARG,
         'rtc_enable_symbol_export=true',
         'rtc_include_dav1d_in_internal_decoder_factory=true',
         'rtc_include_tests=false',

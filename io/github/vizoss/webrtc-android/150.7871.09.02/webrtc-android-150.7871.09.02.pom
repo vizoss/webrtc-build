@@ -1,0 +1,5 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.vizoss</groupId><artifactId>webrtc-android</artifactId>
+  <version>150.7871.09.02</version><packaging>aar</packaging>
+</project>
